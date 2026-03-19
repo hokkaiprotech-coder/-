@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="清掃分配">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192x192.png">
+<title>清掃スタッフ分配</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface2: #1c2330;
+  --border: #30363d;
+  --accent: #58a6ff;
+  --accent2: #3fb950;
+  --accent3: #f0883e;
+  --text: #e6edf3;
+  --muted: #7d8590;
+  --danger: #f85149;
+  --success: #3fb950;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ── App Shell ── */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-top: var(--safe-top);
+}
+
+/* ── Top nav bar ── */
+.navbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 16px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.navbar-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.navbar-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.navbar-title span { color: var(--accent); }
+
+.navbar-mode {
+  margin-left: auto;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  padding: 2px 8px;
+  border-radius: 20px;
+  display: none;
+}
+.navbar-mode.show { display: block; }
+.mode-low  { background: rgba(88,166,255,.15); color: var(--accent); border: 1px solid rgba(88,166,255,.3); }
+.mode-high { background: rgba(248,81,73,.15); color: var(--danger); border: 1px solid rgba(248,81,73,.3); }
+.mode-even { background: rgba(63,185,80,.15); color: var(--success); border: 1px solid rgba(63,185,80,.3); }
+
+/* ── Tab bar ── */
+.tabbar {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px 0 8px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.tab-icon { font-size: 18px; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ── Scroll content ── */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 0 calc(16px + var(--safe-bot));
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── Input page ── */
+.section {
+  padding: 14px 14px 0;
+}
+
+.section-label {
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.field-full { grid-column: span 2; }
+
+.field {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  position: relative;
+}
+
+.field label {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  letter-spacing: 0.2px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .1s;
+  flex-shrink: 0;
+  user-select: none;
+}
+.stepper-btn:active { background: var(--border); }
+
+.stepper-val {
+  flex: 1;
+  text-align: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  background: none;
+  border: none;
+  outline: none;
+  width: 100%;
+  -moz-appearance: textfield;
+}
+.stepper-val::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+/* Calc button */
+.calc-btn {
+  margin: 14px;
+  width: calc(100% - 28px);
+  padding: 15px;
+  background: var(--accent);
+  color: #0d1117;
+  border: none;
+  border-radius: 12px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity .15s, transform .1s;
+  letter-spacing: 0.5px;
+}
+.calc-btn:active { opacity: .85; transform: scale(.98); }
+
+/* ── Result page ── */
+.result-section {
+  padding: 14px 14px 0;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 8px;
+  text-align: center;
+}
+
+.stat-val {
+  font-size: 26px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent);
+  line-height: 1;
+}
+.stat-val.orange { color: var(--accent3); }
+.stat-val.green  { color: var(--accent2); }
+
+.stat-lbl {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+/* Staff cards */
+.staff-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.staff-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.staff-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  width: 44px;
+  flex-shrink: 0;
+}
+
+.staff-num strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+  width: 58px;
+  text-align: center;
+}
+.tag-fl   { background: rgba(88,166,255,.15); color: var(--accent); }
+.tag-flid { background: rgba(165,214,255,.15); color: #a5d6ff; }
+.tag-id   { background: rgba(240,136,62,.15); color: var(--accent3); }
+
+.staff-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.rooms-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+.rooms-unit { font-size: 11px; color: var(--muted); }
+
+.bar-wrap {
+  height: 4px;
+  background: var(--surface2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  transition: width .4s ease;
+}
+.bar-fill.orange { background: var(--accent3); }
+
+.time-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.time-chip {
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface2);
+  color: var(--muted);
+}
+.time-chip.ok { color: var(--success); }
+
+/* Check bar */
+.check-bar {
+  margin: 10px 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.check-ok  { background: rgba(63,185,80,.1); color: var(--success); border: 1px solid rgba(63,185,80,.25); }
+.check-ng  { background: rgba(248,81,73,.1); color: var(--danger); border: 1px solid rgba(248,81,73,.25); }
+
+/* Empty state */
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+/* Install banner */
+.install-banner {
+  margin: 14px;
+  background: linear-gradient(135deg, rgba(88,166,255,.1), rgba(63,185,80,.1));
+  border: 1px solid rgba(88,166,255,.2);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--text);
+  display: none;
+}
+.install-banner.show { display: flex; align-items: center; gap: 10px; }
+.install-banner-text { flex: 1; line-height: 1.5; }
+.install-btn {
+  padding: 7px 12px;
+  background: var(--accent);
+  color: #0d1117;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.fade-in { animation: fi .25s ease; }
+@keyframes fi { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <span class="navbar-icon">🏨</span>
+    <span class="navbar-title">清掃 <span>分配</span></span>
+    <span class="navbar-mode" id="modeLabel"></span>
+  </div>
+
+  <!-- Tab bar -->
+  <div class="tabbar">
+    <button class="tab active" onclick="showPage('input',this)">
+      <span class="tab-icon">⚙️</span>設定
+    </button>
+    <button class="tab" onclick="showPage('result',this)">
+      <span class="tab-icon">📋</span>結果
+    </button>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+
+    <!-- INPUT PAGE -->
+    <div class="page active" id="page-input">
+
+      <div class="install-banner" id="installBanner">
+        <span style="font-size:22px">📲</span>
+        <span class="install-banner-text">ホーム画面に追加するとアプリとして使えます</span>
+        <button class="install-btn" id="installBtn">追加</button>
+      </div>
+
+      <div class="section">
+        <div class="section-label">基本設定</div>
+        <div class="field-grid">
+
+          <div class="field">
+            <label>部屋数</label>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="step('rooms',-1)">−</button>
+              <input class="stepper-val" type="number" id="rooms" value="50" min="1" max="999" inputmode="numeric">
+              <button class="stepper-btn" onclick="step('rooms',1)">＋</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>人数</label>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="step('staff',-1)">−</button>
+              <input class="stepper-val" type="number" id="staff" value="6" min="1" max="20" inputmode="numeric">
+              <button class="stepper-btn" onclick="step('staff',1)">＋</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>1部屋あたり分</label>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="step('minPerRoom',-1)">−</button>
+              <input class="stepper-val" type="number" id="minPerRoom" value="20" min="1" max="120" inputmode="numeric">
+              <button class="stepper-btn" onclick="step('minPerRoom',1)">＋</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>最低部屋数/人</label>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="step('minRooms',-1)">−</button>
+              <input class="stepper-val" type="number" id="minRooms" value="12" min="1" max="99" inputmode="numeric">
+              <button class="stepper-btn" onclick="step('minRooms',1)">＋</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>最大部屋数/人</label>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="step('maxRooms',-1)">−</button>
+              <input class="stepper-val" type="number" id="maxRooms" value="15" min="1" max="99" inputmode="numeric">
+              <button class="stepper-btn" onclick="step('maxRooms',1)">＋</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>ID枠最大FL部屋(6人)</label>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="step('idMaxFL',-1)">−</button>
+              <input class="stepper-val" type="number" id="idMaxFL" value="10" min="0" max="99" inputmode="numeric">
+              <button class="stepper-btn" onclick="step('idMaxFL',1)">＋</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>最低労働時間(h)</label>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="stepHalf('minHours',-0.5)">−</button>
+              <input class="stepper-val" type="number" id="minHours" value="4" min="1" max="12" step="0.5" inputmode="decimal">
+              <button class="stepper-btn" onclick="stepHalf('minHours',0.5)">＋</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>最大労働時間(h)</label>
+            <div class="stepper">
+              <button class="stepper-btn" onclick="stepHalf('maxHours',-0.5)">−</button>
+              <input class="stepper-val" type="number" id="maxHours" value="5" min="1" max="12" step="0.5" inputmode="decimal">
+              <button class="stepper-btn" onclick="stepHalf('maxHours',0.5)">＋</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <button class="calc-btn" onclick="calculate()">▶ 分配を計算する</button>
+    </div>
+
+    <!-- RESULT PAGE -->
+    <div class="page" id="page-result">
+      <div id="resultContent">
+        <div class="empty">
+          <div class="empty-icon">📋</div>
+          設定タブでパラメータを入力し<br>「分配を計算する」を押してください
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<script>
+// ── Tab ──
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Steppers ──
+function step(id, delta) {
+  const el = document.getElementById(id);
+  const v = parseInt(el.value) + delta;
+  const mn = parseInt(el.min), mx = parseInt(el.max);
+  el.value = Math.min(mx, Math.max(mn, v));
+}
+function stepHalf(id, delta) {
+  const el = document.getElementById(id);
+  const v = parseFloat(el.value) + delta;
+  const mn = parseFloat(el.min), mx = parseFloat(el.max);
+  el.value = Math.min(mx, Math.max(mn, Math.round(v*2)/2));
+}
+
+// ── Save inputs to localStorage ──
+function saveInputs() {
+  ['rooms','staff','minPerRoom','minRooms','maxRooms','idMaxFL','minHours','maxHours'].forEach(id => {
+    localStorage.setItem(id, document.getElementById(id).value);
+  });
+}
+
+function loadInputs() {
+  ['rooms','staff','minPerRoom','minRooms','maxRooms','idMaxFL','minHours','maxHours'].forEach(id => {
+    const v = localStorage.getItem(id);
+    if (v !== null) document.getElementById(id).value = v;
+  });
+}
+
+// ── Calculate ──
+function calculate() {
+  saveInputs();
+
+  const B4 = +document.getElementById('rooms').value;
+  const B5 = +document.getElementById('staff').value;
+  const B6 = +document.getElementById('minPerRoom').value;
+  const B7 = +document.getElementById('minRooms').value;
+  const B8 = +document.getElementById('maxRooms').value;
+  const B9 = +document.getElementById('idMaxFL').value;
+  const B10 = +document.getElementById('minHours').value;
+  const B11 = +document.getElementById('maxHours').value;
+
+  let V32;
+  if (B5 === 6) V32 = B4 < B7 * 5 ? '6人_低負荷' : '6人_高負荷';
+  else V32 = B4 < B7 * B5 ? '低負荷' : '均等';
+
+  let V33;
+  if (V32 === '6人_高負荷') V33 = 5;
+  else if (V32 === '6人_低負荷') V33 = Math.min(5, Math.floor(B4 / B7));
+  else if (V32 === '低負荷') V33 = Math.min(B5, Math.floor(B4 / B7));
+  else V33 = B5;
+
+  let V34;
+  if (B4 <= 0) V34 = 0;
+  else if (B5 === 6) V34 = 1;
+  else if (V32 === '低負荷' && B4 % B7 > 0 && V33 < B5) V34 = 1;
+  else V34 = 0;
+
+  const V35 = Math.max(0, B5 - V33 - V34);
+
+  let V36;
+  if (V32 === '6人_高負荷') V36 = Math.max(B7, Math.min(B8, Math.ceil((B4 - B9) / 5)));
+  else if (V32 === '6人_低負荷' || V32 === '低負荷') V36 = B7;
+  else V36 = Math.floor(B4 / B5);
+
+  let V37;
+  if (V32 === '6人_高負荷') V37 = Math.max(0, B4 - V36 * 5);
+  else if (V32 === '6人_低負荷') V37 = B4 % B7;
+  else if (V32 === '低負荷') V37 = Math.floor(B4 / B7) === 0 ? B4 : B4 % B7;
+  else V37 = B4 % B5;
+
+  const V38 = V32 === '均等' ? B4 % B5 : 0;
+
+  const results = [];
+  for (let i = 1; i <= B5; i++) {
+    let flRooms;
+    if (V32 === '6人_高負荷') {
+      flRooms = i <= 5 ? V36 : i === 6 ? V37 : 0;
+    } else if (V32 === '6人_低負荷' || V32 === '低負荷') {
+      if (i <= V33) flRooms = B7;
+      else if (V34 === 1 && i === V33 + 1) flRooms = V37;
+      else flRooms = 0;
+    } else {
+      flRooms = i <= B5 ? V36 + (i <= V38 ? 1 : 0) : 0;
+    }
+
+    let role;
+    if (flRooms === 0) role = 'ID';
+    else if (V34 === 1 && (
+      (V32 === '6人_高負荷' && i === 6) ||
+      (V32 !== '6人_高負荷' && i === V33 + 1)
+    )) role = 'FL＋ID';
+    else role = 'FL';
+
+    const workMin = flRooms * B6;
+    const free4h  = flRooms === 0 ? B10 * 60 : Math.max(0, B10 * 60 - workMin);
+    const spare5h = Math.max(0, B11 * 60 - Math.max(B10 * 60, workMin));
+    results.push({ i, role, flRooms, workMin, free4h, spare5h });
+  }
+
+  const totalFL  = results.reduce((s,r) => s + r.flRooms, 0);
+  const checkOK  = totalFL === B4;
+
+  // Update mode badge in navbar
+  const modeLabel = document.getElementById('modeLabel');
+  modeLabel.textContent = V32;
+  modeLabel.className = 'navbar-mode show ' + (V32.includes('高負荷') ? 'mode-high' : V32 === '均等' ? 'mode-even' : 'mode-low');
+
+  // Build result HTML
+  const cardsHtml = results.map(r => {
+    const tagClass = r.role === 'FL' ? 'tag-fl' : r.role === 'FL＋ID' ? 'tag-flid' : 'tag-id';
+    const pct = B4 > 0 ? (r.flRooms / B4 * 100) : 0;
+    const barClass = r.role === 'ID' ? 'orange' : '';
+    return `<div class="staff-card">
+      <div class="staff-num">担当<strong>${r.i}</strong></div>
+      <span class="tag ${tagClass}">${r.role}</span>
+      <div class="staff-info">
+        <div class="info-row">
+          <span class="rooms-num">${r.flRooms}</span>
+          <span class="rooms-unit">部屋</span>
+        </div>
+        <div class="bar-wrap"><div class="bar-fill ${barClass}" style="width:${pct}%"></div></div>
+        <div class="time-row">
+          <span class="time-chip">${r.workMin}分</span>
+          ${r.free4h > 0 ? `<span class="time-chip ok">4h余裕 ${r.free4h}分</span>` : ''}
+          ${r.spare5h > 0 ? `<span class="time-chip ok">5h余力 ${r.spare5h}分</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('resultContent').innerHTML = `
+    <div class="result-section fade-in">
+      <div class="section-label" style="margin-bottom:8px">サマリー</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-val">${V33}</div>
+          <div class="stat-lbl">FL枠人数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val orange">${V34}</div>
+          <div class="stat-lbl">ID枠人数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val green">${V35}</div>
+          <div class="stat-lbl">ID専任</div>
+        </div>
+      </div>
+    </div>
+    <div class="result-section fade-in">
+      <div class="section-label" style="margin-bottom:8px">担当別</div>
+      <div class="staff-cards">${cardsHtml}</div>
+    </div>
+    <div class="check-bar ${checkOK ? 'check-ok' : 'check-ng'} fade-in">
+      ${checkOK ? '✓' : '✗'} 合計 ${totalFL} / ${B4} 部屋 — ${checkOK ? 'OK' : 'NG'}
+    </div>
+  `;
+
+  // Switch to result tab
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-result').classList.add('active');
+  document.querySelectorAll('.tab')[1].classList.add('active');
+}
+
+// ── PWA Install prompt ──
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('show');
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+// ── Service Worker ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── Init ──
+loadInputs();
+</script>
+</body>
+</html>
